@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>신나는 맞춤법 탐험대 🎒✨</title>
+
+  <!-- 홈 화면 추가 시 앱 이름 및 아이콘 설정 (아이폰/안드로이드) -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="맞춤법 탐험대" />
+  <meta name="theme-color" content="#38bdf8" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon.png" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tone.js CDN (효과음 생성용) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <!-- 초등학생 친화적인 한글 폰트 (Google Fonts: Jua, Noto Sans KR) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* 아이콘과 맞춘 맑은 하늘 + 보물지도 모래빛 배경 */
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(255, 255, 255, 0.55) 0%, transparent 25%),
+        radial-gradient(circle at 85% 20%, rgba(254, 240, 138, 0.5) 0%, transparent 28%),
+        linear-gradient(180deg, #7dd3fc 0%, #bae6fd 32%, #fef3c7 72%, #f5d799 100%);
+      min-height: 100dvh;
+      overflow-x: hidden;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 보물지도 점선 장식 느낌의 카드 테두리 */
+    .map-dashed {
+      border-style: dashed;
+    }
+
+    /* 황금 리본 배지 효과 */
+    .ribbon-gold {
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+      box-shadow: 0 4px 0 #b45309;
+    }
+
+    .font-jua {
+      font-family: 'Jua', sans-serif;
+    }
+
+    /* 게임용 말랑말랑한 3D 버튼 효과 */
+    .btn-bubble {
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.14);
+    }
+    .btn-bubble:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 7px 0 rgba(0, 0, 0, 0.16);
+    }
+    .btn-bubble:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.14);
+    }
+    .btn-bubble:disabled {
+      cursor: default;
+      opacity: 0.92;
+    }
+
+    /* 부드러운 등장 애니메이션 */
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(10px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes bounceSmall {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: bounceSmall 2.6s ease-in-out infinite;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .animate-shake {
+      animation: shake 0.4s ease-in-out;
+    }
+
+    /* 말풍선 꼬리 */
+    .speech-bubble {
+      position: relative;
+    }
+    .speech-bubble::before {
+      content: '';
+      position: absolute;
+      left: -10px;
+      top: 20px;
+      border-width: 8px 12px 8px 0;
+      border-style: solid;
+      border-color: transparent #ffffff transparent transparent;
+    }
+    @media (max-width: 640px) {
+      .speech-bubble::before {
+        display: none;
+      }
+    }
+
+    /* 결과 화면 색종이 애니메이션 */
+    .confetti-piece {
+      position: fixed;
+      width: 10px;
+      height: 16px;
+      top: -20px;
+      z-index: 50;
+      pointer-events: none;
+      border-radius: 3px;
+      animation: confettiFall linear forwards;
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(720deg); opacity: 0.2; }
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center p-3 sm:p-6 text-slate-800">
+
+  <!-- 메인 게임 컨테이너 (보물지도 & 탐험 수첩 테마) -->
+  <main class="w-full max-w-2xl bg-[#fffdf7]/95 backdrop-blur-sm rounded-3xl shadow-2xl border-4 border-amber-300 overflow-hidden">
+
+    <!-- 상단 헤더 바 (아이콘의 푸른 하늘 & 황금 포인트) -->
+    <header class="bg-gradient-to-r from-sky-400 via-sky-500 to-cyan-500 px-4 sm:px-6 py-4 flex items-center justify-between text-white border-b-4 border-amber-300">
+      <div class="flex items-center gap-2 sm:gap-3">
+        <span class="text-2xl sm:text-3xl animate-float">🧭</span>
+        <div>
+          <h1 class="font-jua text-xl sm:text-2xl tracking-wide leading-tight drop-shadow-sm">신나는 맞춤법 탐험대</h1>
+          <p class="text-xs text-amber-100 font-bold hidden sm:block">✨ 초등 저학년(1~2학년) 맞춤법 보물찾기 퀴즈</p>
+        </div>
+      </div>
+
+      <!-- 우측 컨트롤 버튼 (소리 켜기/끄기, 처음으로) -->
+      <div class="flex items-center gap-2">
+        <button id="sound-toggle-btn" type="button"
+          class="bg-white/25 hover:bg-white/35 text-white rounded-2xl px-3 py-2 text-sm font-bold transition flex items-center gap-1 border border-white/30"
+          aria-label="효과음 켜기 또는 끄기">
+          <span id="sound-icon">🔊</span>
+          <span class="hidden sm:inline" id="sound-label">소리 켜짐</span>
+        </button>
+        <button id="home-btn" type="button"
+          class="hidden bg-white/25 hover:bg-white/35 text-white rounded-2xl px-3 py-2 text-sm font-bold transition border border-white/30"
+          aria-label="처음 화면으로 돌아가기">
+          🏠 처음
+        </button>
+      </div>
+    </header>
+
+    <!-- 게임 진행 상태 바 (플레이 중에만 표시) -->
+    <section id="hud-bar" class="hidden bg-amber-50/90 border-b-2 border-amber-200 px-4 sm:px-6 py-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div class="flex items-center gap-2">
+          <span id="progress-text" class="font-jua text-base sm:text-lg text-amber-800">문제 1 / 10</span>
+          <span id="level-badge" class="text-xs sm:text-sm font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200">
+            🐣 쉬움 (1학년 기초)
+          </span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="streak-badge" class="hidden text-xs sm:text-sm font-bold px-2.5 py-1 rounded-full bg-orange-100 text-orange-600 border border-orange-200">
+            🔥 0연속
+          </span>
+          <span id="score-badge" class="font-jua text-base sm:text-lg px-3.5 py-1 rounded-full bg-amber-200/80 text-amber-900 border-2 border-amber-400">
+            ⭐ 0점
+          </span>
+        </div>
+      </div>
+      <!-- 진행률 바 -->
+      <div class="w-full h-3 bg-amber-200/70 rounded-full overflow-hidden">
+        <div id="progress-fill" class="h-full bg-gradient-to-r from-emerald-400 via-sky-400 to-amber-400 rounded-full transition-all duration-500" style="width: 10%;"></div>
+      </div>
+    </section>
+
+    <!-- 콘텐츠 영역 -->
+    <div class="p-4 sm:p-7">
+
+      <!-- 1. 시작 화면 (저학년 난이도 선택) -->
+      <section id="start-screen" class="animate-pop">
+        <!-- 탐험대장 캐릭터 & 환영 말풍선 -->
+        <div class="flex flex-col sm:flex-row items-center gap-4 mb-6 bg-gradient-to-br from-amber-50 to-sky-50 border-2 border-amber-200 rounded-3xl p-4 sm:p-5">
+          <!-- 아이콘과 맞춘 탐험가 모자 아바타 SVG -->
+          <div class="shrink-0 w-24 h-24 rounded-full bg-sky-200 border-4 border-amber-300 shadow-md flex items-center justify-center overflow-hidden">
+            <svg viewBox="0 0 100 100" class="w-22 h-22" aria-hidden="true">
+              <!-- 배경 하늘 -->
+              <circle cx="50" cy="50" r="50" fill="#bae6fd" />
+              <!-- 얼굴 -->
+              <circle cx="50" cy="58" r="28" fill="#FFE0BD" />
+              <!-- 탐험가 모자 챙 -->
+              <ellipse cx="50" cy="36" rx="38" ry="11" fill="#C29B61" stroke="#855E2B" stroke-width="2.5" />
+              <!-- 탐험가 모자 윗부분 -->
+              <path d="M22 36 C24 14, 76 14, 78 36 Z" fill="#D6B278" stroke="#855E2B" stroke-width="2.5" />
+              <!-- 모자 띠 -->
+              <path d="M23 32 Q50 38 77 32" fill="none" stroke="#855E2B" stroke-width="4" />
+              <!-- 모자 중앙 황금 별 배지 -->
+              <circle cx="50" cy="24" r="7" fill="#FBBF24" stroke="#92400E" stroke-width="1.8" />
+              <polygon points="50,19 51.6,22.4 55.3,22.9 52.6,25.5 53.3,29.1 50,27.3 46.7,29.1 47.4,25.5 44.7,22.9 48.4,22.4" fill="#FFFBEB" />
+              <!-- 반짝이는 눈 -->
+              <circle cx="39" cy="57" r="4" fill="#3B2314" />
+              <circle cx="61" cy="57" r="4" fill="#3B2314" />
+              <circle cx="40.5" cy="55.5" r="1.3" fill="#FFFFFF" />
+              <circle cx="62.5" cy="55.5" r="1.3" fill="#FFFFFF" />
+              <!-- 볼터치 -->
+              <ellipse cx="30" cy="65" rx="4.5" ry="2.5" fill="#FDA4AF" opacity="0.85" />
+              <ellipse cx="70" cy="65" rx="4.5" ry="2.5" fill="#FDA4AF" opacity="0.85" />
+              <!-- 활짝 웃는 입 -->
+              <path d="M40 67 Q50 78 60 67 Z" fill="#F43F5E" />
+            </svg>
+          </div>
+          <div class="speech-bubble bg-white rounded-2xl p-4 shadow-sm border-2 border-amber-100 text-center sm:text-left">
+            <p class="font-jua text-lg sm:text-xl text-amber-700 mb-1">안녕! 맞춤법 탐험대에 온 걸 환영해! 🔎✨</p>
+            <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+              돋보기랑 나침반 챙겼지? 🧭<br />
+              우리 <strong>1~2학년 친구들</strong> 눈높이에 맞춘 재미있는 퀴즈가 기다려!<br />
+              먼저 <strong>원하는 탐험 난이도</strong>를 골라 볼까? 😊
+            </p>
+          </div>
+        </div>
+
+        <!-- 저학년 맞춤 난이도 선택 버튼 3개 (초록 나뭇잎 / 맑은 하늘 / 황금 보물) -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-6">
+          <button type="button" onclick="startGame(1)"
+            class="btn-bubble bg-gradient-to-b from-emerald-400 to-green-500 text-white rounded-3xl p-5 text-center border-2 border-emerald-200 flex flex-col items-center gap-1.5">
+            <span class="text-4xl mb-1">🐣</span>
+            <span class="font-jua text-2xl">쉬움</span>
+            <span class="text-xs sm:text-sm bg-white/25 px-3 py-0.5 rounded-full font-bold">1학년 기초</span>
+            <span class="text-xs text-emerald-50 mt-1">기초 받침과 쉬운 낱말!</span>
+          </button>
+
+          <button type="button" onclick="startGame(2)"
+            class="btn-bubble bg-gradient-to-b from-sky-400 to-blue-500 text-white rounded-3xl p-5 text-center border-2 border-sky-200 flex flex-col items-center gap-1.5">
+            <span class="text-4xl mb-1">🧭</span>
+            <span class="font-jua text-2xl">보통</span>
+            <span class="text-xs sm:text-sm bg-white/25 px-3 py-0.5 rounded-full font-bold">1~2학년</span>
+            <span class="text-xs text-sky-50 mt-1">꼭 알아야 할 생활 맞춤법!</span>
+          </button>
+
+          <button type="button" onclick="startGame(3)"
+            class="btn-bubble bg-gradient-to-b from-amber-400 to-orange-500 text-white rounded-3xl p-5 text-center border-2 border-yellow-200 flex flex-col items-center gap-1.5">
+            <span class="text-4xl mb-1">👑</span>
+            <span class="font-jua text-2xl">어려움</span>
+            <span class="text-xs sm:text-sm bg-white/25 px-3 py-0.5 rounded-full font-bold">2학년 도전!</span>
+            <span class="text-xs text-amber-50 mt-1">살짝 헷갈리는 보물 퀴즈!</span>
+          </button>
+        </div>
+
+        <!-- 탐험 규칙 안내 (보물지도 느낌) -->
+        <div class="bg-amber-50/70 rounded-2xl p-4 border-2 map-dashed border-amber-300 text-xs sm:text-sm text-amber-950/80 space-y-1.5">
+          <p class="font-bold text-amber-900 flex items-center gap-1.5"><span>🗺️</span> 탐험대 규칙 안내</p>
+          <p>• 총 <strong>10문제</strong>를 풀며, 한 문제 맞힐 때마다 <strong>10점</strong>을 얻어요! ⭐</p>
+          <p>• <strong>2문제 연속 정답</strong>이면 난이도가 올라가고, 틀리면 알맞게 조절돼요! 🎯</p>
+          <p>• 받침, 띄어쓰기, 비슷한 발음, 헷갈리는 어휘, 재미있는 속담이 골고루 나와요! 💡</p>
+        </div>
+      </section>
+
+      <!-- 2. 퀴즈 진행 화면 -->
+      <section id="quiz-screen" class="hidden">
+        <!-- 선생님 진행 멘트 -->
+        <div class="flex items-center gap-3 mb-4 bg-amber-50/90 border border-amber-200 rounded-2xl px-4 py-3">
+          <span id="host-emoji" class="text-2xl sm:text-3xl shrink-0">🔎</span>
+          <p id="host-message" class="text-sm sm:text-base font-medium text-amber-950">
+            자, 돋보기를 들고 문제를 잘 읽어 보자! 할 수 있어! 💪
+          </p>
+        </div>
+
+        <!-- 문제 카드 -->
+        <div id="question-card" class="bg-white border-2 border-amber-300 rounded-3xl p-5 sm:p-6 shadow-sm mb-5">
+          <!-- 유형 & 문제 형태 배지 -->
+          <div class="flex flex-wrap items-center gap-2 mb-3">
+            <span id="category-badge" class="text-xs sm:text-sm font-bold px-3 py-1 rounded-full bg-pink-100 text-pink-700">
+              📌 받침
+            </span>
+            <span id="type-badge" class="text-xs sm:text-sm font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-600">
+              객관식 퀴즈
+            </span>
+          </div>
+
+          <!-- 문제 본문 -->
+          <h2 id="question-text" class="font-jua text-xl sm:text-2xl text-slate-800 leading-relaxed break-keep">
+            문제가 여기에 표시됩니다.
+          </h2>
+        </div>
+
+        <!-- 보기 버튼 영역 (동적 생성) -->
+        <div id="options-container" class="grid gap-3 mb-5"></div>
+
+        <!-- 정답/오답 피드백 및 해설 영역 -->
+        <div id="feedback-box" class="hidden rounded-3xl p-5 border-2 mb-4 animate-pop">
+          <div class="flex items-start gap-3">
+            <span id="feedback-icon" class="text-3xl shrink-0">🎉</span>
+            <div class="flex-1">
+              <p id="feedback-title" class="font-jua text-xl sm:text-2xl mb-1"></p>
+              <p id="feedback-correct-answer" class="text-sm font-bold mb-2 hidden"></p>
+              <div class="bg-white/80 rounded-2xl p-3.5 border border-black/5 text-sm sm:text-base text-slate-700 leading-relaxed">
+                <span class="font-bold text-amber-600">💡 선생님 설명: </span>
+                <span id="feedback-explanation"></span>
+              </div>
+              <!-- 난이도 변경 알림 배지 -->
+              <p id="difficulty-notice" class="hidden mt-2.5 text-xs sm:text-sm font-bold px-3 py-1.5 rounded-xl inline-block"></p>
+            </div>
+          </div>
+
+          <!-- 다음 문제 이동 버튼 -->
+          <div class="mt-4 flex justify-end">
+            <button id="next-btn" type="button" onclick="nextQuestion()"
+              class="btn-bubble w-full sm:w-auto bg-gradient-to-r from-amber-400 to-orange-500 text-white font-jua text-lg sm:text-xl px-7 py-3 rounded-2xl border-2 border-amber-200">
+              다음 문제로! 👉
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 결과 화면 -->
+      <section id="result-screen" class="hidden animate-pop text-center">
+        <div class="bg-gradient-to-b from-amber-50 via-yellow-50/60 to-white border-2 border-amber-300 rounded-3xl p-6 sm:p-8 mb-6">
+          <div id="result-medal" class="text-6xl sm:text-7xl mb-3 animate-float">🏆</div>
+          <p class="text-sm font-bold text-amber-700 mb-2">10문제 탐험 완료! 획득한 칭호</p>
+          <div class="inline-block ribbon-gold text-amber-950 px-6 py-2 rounded-2xl mb-4">
+            <h2 id="result-title" class="font-jua text-2xl sm:text-3xl">맞춤법 박사</h2>
+          </div>
+          <p id="result-comment" class="text-sm sm:text-base text-slate-600 mb-6 leading-relaxed"></p>
+
+          <!-- 점수 요약 카드 3개 -->
+          <div class="grid grid-cols-3 gap-2 sm:gap-4 max-w-md mx-auto">
+            <div class="bg-amber-100/80 rounded-2xl p-3 border border-amber-200">
+              <p class="text-xs text-amber-700 font-bold">총점</p>
+              <p id="final-score" class="font-jua text-2xl sm:text-3xl text-amber-700">100점</p>
+            </div>
+            <div class="bg-emerald-100/80 rounded-2xl p-3 border border-emerald-200">
+              <p class="text-xs text-emerald-700 font-bold">맞힌 문제</p>
+              <p id="final-correct" class="font-jua text-2xl sm:text-3xl text-emerald-700">10 / 10</p>
+            </div>
+            <div class="bg-orange-100/80 rounded-2xl p-3 border border-orange-200">
+              <p class="text-xs text-orange-700 font-bold">최고 연속</p>
+              <p id="final-streak" class="font-jua text-2xl sm:text-3xl text-orange-700">10연속</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 오답 노트 (틀린 문제가 있을 때만 상세 표시) -->
+        <div id="review-section" class="text-left bg-slate-50 border-2 border-slate-200 rounded-3xl p-5 mb-6">
+          <h3 class="font-jua text-xl text-slate-700 mb-3 flex items-center gap-2">
+            <span>📝</span> 오늘의 배움 노트
+          </h3>
+          <div id="review-list" class="space-y-3"></div>
+        </div>
+
+        <!-- 다시 하기 버튼 -->
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button type="button" onclick="restartSameLevel()"
+            class="btn-bubble w-full sm:w-auto bg-gradient-to-r from-emerald-400 to-teal-500 text-white font-jua text-xl px-7 py-3.5 rounded-2xl">
+            ⚡ 같은 난이도로 다시 도전!
+          </button>
+          <button type="button" onclick="goHome()"
+            class="btn-bubble w-full sm:w-auto bg-gradient-to-r from-sky-400 to-blue-500 text-white font-jua text-xl px-7 py-3.5 rounded-2xl">
+            🏠 다른 난이도 고르기
+          </button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- 하단 저작권/안내 푸터 -->
+  <footer class="mt-4 text-center text-xs text-amber-950/75 font-medium">
+    🧭 신나는 맞춤법 탐험대 (초등 저학년용) · 현재 수록 문제: <span id="total-bank-count" class="font-bold text-amber-900">60</span>문제
+  </footer>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. 문제 은행 데이터 (QUESTION_BANK) - 초등 저학년(1~2학년) 맞춤 60문제
+     * -------------------------------------------------------------------------
+     * - level: 1 (쉬움/1학년 기초), 2 (보통/1~2학년), 3 (어려움/2학년 도전!)
+     * - category: '받침' | '띄어쓰기' | '비슷한 발음' | '헷갈리는 어휘' | '속담·관용구'
+     * - type: 'choice' (보기 3개) | 'ox' (O/X 퀴즈)
+     * - answer: 정답 문자열 (choice의 경우 options 중 하나, ox의 경우 'O' 또는 'X')
+     * * 나중에 문제를 200~300개로 늘릴 때 아래 배열에 같은 형식으로 계속 추가하면 됩니다!
+     * =========================================================================
+     */
+    const QUESTION_BANK = [
+      // ==================== LEVEL 1: 쉬움 (1학년 기초, 20문제) ====================
+      // [받침]
+      {
+        id: 1, level: 1, category: '받침', type: 'choice',
+        question: '아침에 세수를 하고 빗으로 머리를 예쁘게 (      ).',
+        options: ['빗어요', '빚어요', '빛어요'],
+        answer: '빗어요',
+        explanation: '머리를 정돈할 때는 "ㅅ" 받침을 써서 "빗어요"라고 해! "빚어요"는 송편이나 만두를 만들 때 쓰는 말이야.'
+      },
+      {
+        id: 2, level: 1, category: '받침', type: 'ox',
+        question: '"맛있는 사과를 동생이랑 나누어 먹었어."에서 \'맛있는\'은 맞춤법이 맞다.',
+        answer: 'O',
+        explanation: '"맛"에 "있다"가 붙어 "맛있는"이 돼! 소리는 [마신는]처럼 나지만, 원래 모양인 "ㅅ" 받침을 살려 적어야 해.'
+      },
+      {
+        id: 3, level: 1, category: '받침', type: 'choice',
+        question: '학교에서 돌아오면 신발을 신발장에 가지런히 (      ).',
+        options: ['놓아요', '노아요', '낮아요'],
+        answer: '놓아요',
+        explanation: '물건을 어디에 둘 때는 "ㅎ" 받침이 들어간 "놓아요"를 써야 해!'
+      },
+      {
+        id: 4, level: 1, category: '받침', type: 'ox',
+        question: '"동생이 감기에 걸려서 기침을 콜록콜록 햇어."는 맞춤법이 맞다.',
+        answer: 'X',
+        explanation: '"했어"가 맞아! "하였다"가 줄어든 말이라서 꼭 쌍시옷(ㅆ) 받침을 써야 해.'
+      },
+
+      // [띄어쓰기]
+      {
+        id: 5, level: 1, category: '띄어쓰기', type: 'choice',
+        question: '다음 중 띄어쓰기가 바른 것은 무엇일까?',
+        options: ['사과 한 개', '사과 한개', '사과한 개'],
+        answer: '사과 한 개',
+        explanation: '숫자와 물건을 세는 말(개, 명, 마리 등)은 띄어 쓰는 게 원칙이야! "사과 한 개"가 정답!'
+      },
+      {
+        id: 6, level: 1, category: '띄어쓰기', type: 'ox',
+        question: '"강아지가 아주 귀엽다."는 띄어쓰기가 바르게 된 문장이다.',
+        answer: 'O',
+        explanation: '"강아지가 / 아주 / 귀엽다"처럼 낱말마다 알맞게 잘 띄어 썼어!'
+      },
+      {
+        id: 7, level: 1, category: '띄어쓰기', type: 'choice',
+        question: '띄어쓰기가 바르게 된 문장을 골라 봐!',
+        options: ['나는 학교에 간다.', '나는학교에 간다.', '나는 학교 에 간다.'],
+        answer: '나는 학교에 간다.',
+        explanation: '"학교" 뒤에 붙는 "에" 같은 말은 앞말에 꼭 붙여 쓰고, 다른 낱말 사이는 띄어 써야 해!'
+      },
+      {
+        id: 8, level: 1, category: '띄어쓰기', type: 'ox',
+        question: '"주말에 할머니댁에 놀러 갔다."는 띄어쓰기가 완벽하게 맞다.',
+        answer: 'X',
+        explanation: '"할머니 댁에"처럼 "할머니"와 "댁"을 띄어 써야 해! "댁"은 집을 높여 부르는 따로 떨어진 낱말이거든.'
+      },
+
+      // [비슷한 발음]
+      {
+        id: 9, level: 1, category: '비슷한 발음', type: 'choice',
+        question: '깜깜한 밤하늘에서 반짝반짝 빛나는 것을 무엇이라고 쓸까?',
+        options: ['별빛', '별빝', '별빗'],
+        answer: '별빛',
+        explanation: '반짝이는 빛은 "ㅊ" 받침을 써서 "별빛"이라고 적어!'
+      },
+      {
+        id: 10, level: 1, category: '비슷한 발음', type: 'ox',
+        question: '"친구가 내 생일 선물을 줘서 정말 기뼜어."는 맞춤법이 맞다.',
+        answer: 'X',
+        explanation: '"기뻤어"가 맞아! "기쁘다"에 "었어"가 붙으면 "ㅡ"가 사라지고 "기뻤어"가 돼.'
+      },
+      {
+        id: 11, level: 1, category: '비슷한 발음', type: 'choice',
+        question: '도서관에서는 조용히 책을 (      ) 해요.',
+        options: ['읽어야', '일어야', '익어야'],
+        answer: '읽어야',
+        explanation: '소리는 [일거야]라고 나지만, 글로 쓸 때는 "ㄺ" 받침을 살려서 "읽어야"라고 써야 해!'
+      },
+      {
+        id: 12, level: 1, category: '비슷한 발음', type: 'ox',
+        question: '"엄마랑 같이 시장에 가서 예쁜 꽃을 샀어."에서 \'같이\'는 맞춤법이 맞다.',
+        answer: 'O',
+        explanation: '"같이"는 [가치]라고 발음하지만, "같다"에서 온 말이라 "같이"로 쓰는 게 정답이야!'
+      },
+
+      // [헷갈리는 어휘]
+      {
+        id: 13, level: 1, category: '헷갈리는 어휘', type: 'choice',
+        question: '수업이 끝나고 다른 곳에 들르지 않고 (      ) 집으로 갔어요.',
+        options: ['곧장', '곳장', '곹장'],
+        answer: '곧장',
+        explanation: '어디에 들르지 않고 바로 간다는 뜻은 "ㄷ" 받침을 써서 "곧장"이라고 해!'
+      },
+      {
+        id: 14, level: 1, category: '헷갈리는 어휘', type: 'choice',
+        question: '칠판에 적힌 글씨가 너무 작아서 잘 안 (      ).',
+        options: ['보여요', '보어요', '뵈어요'],
+        answer: '보여요',
+        explanation: '눈에 들어온다는 뜻은 "보이다"가 줄어든 "보여요"라고 써야 자연스럽고 맞아!'
+      },
+      {
+        id: 15, level: 1, category: '헷갈리는 어휘', type: 'ox',
+        question: '"오늘 급식으로 나온 떡볶이가 정말 맛있었어!"에서 \'떡볶이\'는 맞춤법이 맞다.',
+        answer: 'O',
+        explanation: '떡을 볶아서 만든 음식이라서 쌍기역(ㄲ) 받침을 써서 "떡볶이"라고 적는 게 맞아!'
+      },
+      {
+        id: 16, level: 1, category: '헷갈리는 어휘', type: 'choice',
+        question: '약속 시간에 늦어서 친구에게 정말 (      )라고 사과했어.',
+        options: ['미안해', '미얀해', '미않해'],
+        answer: '미안해',
+        explanation: '잘못을 사과할 때는 "미안해"라고 또박또박 적어야 해!'
+      },
+
+      // [속담·관용구]
+      {
+        id: 17, level: 1, category: '속담·관용구', type: 'choice',
+        question: '아주 쉬운 일을 뜻하는 속담으로 알맞은 것은?',
+        options: ['식은 죽 먹기', '뜨거운 죽 먹기', '찬 밥 먹기'],
+        answer: '식은 죽 먹기',
+        explanation: '식은 죽은 후후 불지 않고도 쉽게 먹을 수 있어서, 아주 쉬운 일을 "식은 죽 먹기"라고 해!'
+      },
+      {
+        id: 18, level: 1, category: '속담·관용구', type: 'ox',
+        question: '"발이 넓다"는 말은 신발 크기가 아주 크다는 뜻이다.',
+        answer: 'X',
+        explanation: '"발이 넓다"는 이곳저곳 다니며 아는 사람이 아주 많다는 뜻의 재미있는 표현이야!'
+      },
+      {
+        id: 19, level: 1, category: '속담·관용구', type: 'choice',
+        question: '말조심하라는 뜻의 속담이야! "낮말은 새가 듣고 밤말은 (    )가 듣는다."',
+        options: ['쥐', '개', '소'],
+        answer: '쥐',
+        explanation: '아무도 없는 것 같아도 늘 듣는 귀가 있으니 말을 조심하라는 뜻으로 "밤말은 쥐가 듣는다"고 해!'
+      },
+      {
+        id: 20, level: 1, category: '속담·관용구', type: 'ox',
+        question: '"호랑이도 제 말 하면 온다"는 누군가 이야기를 하는데 마침 그 사람이 나타났을 때 쓰는 속담이다.',
+        answer: 'O',
+        explanation: '맞아! 방금 이야기한 친구가 딱 나타났을 때 쓰기 좋은 속담이야.'
+      },
+
+      // ==================== LEVEL 2: 보통 (1~2학년, 20문제) ====================
+      // [받침]
+      {
+        id: 21, level: 2, category: '받침', type: 'choice',
+        question: '밖에서 놀고 들어오면 비누로 손을 깨끗하게 (      ).',
+        options: ['씻어요', '씼어요', '싯어요'],
+        answer: '씻어요',
+        explanation: '물이나 비누로 깨끗이 닦을 때는 "씻다"를 써서 "씻어요"라고 적어!'
+      },
+      {
+        id: 22, level: 2, category: '받침', type: 'ox',
+        question: '"동생이 방에서 쿨쿨 잠을 자고 잇어."는 맞춤법이 맞다.',
+        answer: 'X',
+        explanation: '"있어"가 맞아! "있다"에서 온 말이라서 쌍시옷(ㅆ) 받침을 꼭 써야 해.'
+      },
+      {
+        id: 23, level: 2, category: '받침', type: 'choice',
+        question: '수업 시간에는 선생님 말씀을 귀 기울여 잘 (      ).',
+        options: ['들어요', '드려요', '들려요'],
+        answer: '들어요',
+        explanation: '귀로 소리를 듣는다는 뜻은 "듣다"가 바뀐 "들어요"가 맞아!'
+      },
+      {
+        id: 24, level: 2, category: '받침', type: 'ox',
+        question: '"가을이 되니 나뭇잎이 빨갛게 물들었어."에서 \'나뭇잎\'은 맞춤법이 맞다.',
+        answer: 'O',
+        explanation: '"나무"와 "잎"이 합쳐질 때 사이시옷(ㅅ)이 들어가서 "나뭇잎"이라고 쓰는 게 정답이야!'
+      },
+
+      // [띄어쓰기]
+      {
+        id: 25, level: 2, category: '띄어쓰기', type: 'choice',
+        question: '다음 중 띄어쓰기가 바른 것은 무엇일까?',
+        options: ['고양이 두 마리', '고양이 두마리', '고양이두 마리'],
+        answer: '고양이 두 마리',
+        explanation: '동물을 세는 말인 "마리"는 앞의 숫자 "두"와 띄어서 "고양이 두 마리"라고 써야 해!'
+      },
+      {
+        id: 26, level: 2, category: '띄어쓰기', type: 'ox',
+        question: '"나도 혼자서 줄넘기를 할 수 있다."는 띄어쓰기가 바르게 되었다.',
+        answer: 'O',
+        explanation: '"할 수 있다"처럼 "수" 앞뒤를 알맞게 띄어 써서 아주 완벽해!'
+      },
+      {
+        id: 27, level: 2, category: '띄어쓰기', type: 'choice',
+        question: '띄어쓰기가 올바르게 된 문장을 골라 봐!',
+        options: ['집에 가는 길에 친구를 만났다.', '집에가는 길에 친구를 만났다.', '집에 가는길에 친구를 만났다.'],
+        answer: '집에 가는 길에 친구를 만났다.',
+        explanation: '"집에 / 가는 / 길에 / 친구를 / 만났다"처럼 낱말마다 알맞게 띄어 쓰는 게 맞아!'
+      },
+      {
+        id: 28, level: 2, category: '띄어쓰기', type: 'ox',
+        question: '"친구가 나한테 예쁜 선물을주었다."는 띄어쓰기가 맞다.',
+        answer: 'X',
+        explanation: '"선물을 주었다"처럼 "선물을"과 "주었다" 사이를 꼭 띄어 써야 해!'
+      },
+
+      // [비슷한 발음]
+      {
+        id: 29, level: 2, category: '비슷한 발음', type: 'choice',
+        question: '색종이를 반으로 (      ) 멋진 종이비행기를 만들었어.',
+        options: ['접어서', '저버서', '졉어서'],
+        answer: '접어서',
+        explanation: '소리는 [저버서]처럼 나지만, "접다"에서 온 말이라서 "ㅂ" 받침을 살려 "접어서"라고 써야 해!'
+      },
+      {
+        id: 30, level: 2, category: '비슷한 발음', type: 'ox',
+        question: '"바람이 들어오니까 문 좀 꼭 닫아 줘."에서 \'닫아\'는 맞춤법이 맞다.',
+        answer: 'O',
+        explanation: '문을 닫을 때는 "ㄷ" 받침을 써서 "닫아"라고 해! "닿아"는 서로 닿는다는 뜻이야.'
+      },
+      {
+        id: 31, level: 2, category: '비슷한 발음', type: 'choice',
+        question: '엄마와 함께 마트에서 맛있는 (      )을 샀어요.',
+        options: ['달걀', '달갤', '닥걀'],
+        answer: '달걀',
+        explanation: '닭이 낳은 알을 뜻하는 우리말은 "달걀"이라고 또박또박 적어야 해!'
+      },
+      {
+        id: 32, level: 2, category: '비슷한 발음', type: 'choice',
+        question: '비가 그친 뒤 하늘에 일곱 빛깔 무지개가 (      ).',
+        options: ['떴어요', '덨어요', '떠서요'],
+        answer: '떴어요',
+        explanation: '하늘에 떠오르다는 "뜨다"에 "었어요"가 붙어 "떴어요"가 돼!'
+      },
+
+      // [헷갈리는 어휘]
+      {
+        id: 33, level: 2, category: '헷갈리는 어휘', type: 'choice',
+        question: '숙제를 다 끝냈으니 이제 조금 놀아도 (      )?',
+        options: ['돼', '되', '됄'],
+        answer: '돼',
+        explanation: '"돼"는 "되어"의 줄임말이야! 자리에 "해"를 넣어 "놀아도 해?"가 자연스러우면 "돼"를 쓰면 돼!'
+      },
+      {
+        id: 34, level: 2, category: '헷갈리는 어휘', type: 'ox',
+        question: '"오랜만에 만난 친구가 정말 반가웠어."에서 \'오랜만에\'는 맞춤법이 맞다.',
+        answer: 'O',
+        explanation: '"오래간만에"가 줄어든 말이라서 "오랜만에"라고 쓰는 게 정답이야!'
+      },
+      {
+        id: 35, level: 2, category: '헷갈리는 어휘', type: 'choice',
+        question: '두 그림을 잘 비교해서 서로 (      ) 부분을 찾아보세요.',
+        options: ['다른', '틀린', '다름'],
+        answer: '다른',
+        explanation: '두 가지가 같지 않을 때는 "다른"을 써야 해! "틀린"은 정답이 아닐 때 쓰는 말이야.'
+      },
+      {
+        id: 36, level: 2, category: '헷갈리는 어휘', type: 'ox',
+        question: '"내일은 소풍 가는 날이라서 마음이 너무 설레여."는 맞춤법이 맞다.',
+        answer: 'X',
+        explanation: '"설레어" 또는 줄여서 "설레"가 맞아! "설레다"가 기본형이라서 "설레여"는 틀린 표현이야.'
+      },
+
+      // [속담·관용구]
+      {
+        id: 37, level: 2, category: '속담·관용구', type: 'choice',
+        question: '작은 것이라도 꾸준히 모으면 큰 것이 된다는 속담은?',
+        options: ['티끌 모아 태산', '그림의 떡', '우물 안 개구리'],
+        answer: '티끌 모아 태산',
+        explanation: '아주 작은 먼지(티끌)도 모으면 큰 산(태산)이 된다는 뜻이야! 저금통에 동전을 모을 때 떠올려 봐!'
+      },
+      {
+        id: 38, level: 2, category: '속담·관용구', type: 'ox',
+        question: '"입이 무겁다"는 말은 다른 사람의 비밀을 잘 지킨다는 뜻이다.',
+        answer: 'O',
+        explanation: '맞아! 비밀을 아무에게나 말하지 않고 꾹 잘 지켜 주는 사람을 "입이 무겁다"고 해!'
+      },
+      {
+        id: 39, level: 2, category: '속담·관용구', type: 'choice',
+        question: '일이 터진 뒤에야 허둥지둥 준비한다는 속담이야! "소 잃고 (      ) 고친다."',
+        options: ['외양간', '화장실', '지붕'],
+        answer: '외양간',
+        explanation: '소를 잃어버린 뒤에야 소가 살던 "외양간"을 고친다는 뜻으로, 미리 준비하라는 교훈을 줘!'
+      },
+      {
+        id: 40, level: 2, category: '속담·관용구', type: 'ox',
+        question: '"눈이 높다"는 말은 키가 아주 크다는 뜻이다.',
+        answer: 'X',
+        explanation: '"눈이 높다"는 물건이나 사람을 고르는 기준이 아주 까다롭고 높다는 뜻이야!'
+      },
+
+      // ==================== LEVEL 3: 어려움 (2학년 도전!, 20문제) ====================
+      // [받침]
+      {
+        id: 41, level: 3, category: '받침', type: 'choice',
+        question: '색종이를 가위로 반듯하게 (      ) 도화지에 붙였어요.',
+        options: ['오려', '올려', '어려'],
+        answer: '오려',
+        explanation: '종이를 가위로 자를 때는 "오리다"를 써서 "오려"라고 해!'
+      },
+      {
+        id: 42, level: 3, category: '받침', type: 'choice',
+        question: '미역국에 소금을 조금 더 (      ) 간을 맞췄어요.',
+        options: ['넣어', '너어', '놓아'],
+        answer: '넣어',
+        explanation: '안으로 들여보낼 때는 "ㅎ" 받침의 "넣어"를 써야 해! "놓아"는 위에 올려두는 뜻이야.'
+      },
+      {
+        id: 43, level: 3, category: '받침', type: 'choice',
+        question: '방 벽에 예쁜 달력을 테이프로 (      ) 놓았어요.',
+        options: ['붙여', '부쳐', '붇혀'],
+        answer: '붙여',
+        explanation: '딱풀이나 테이프로 달라붙게 할 때는 "붙여"를 써! "부쳐"는 편지를 보내거나 전을 부칠 때 쓰는 말이야.'
+      },
+      {
+        id: 44, level: 3, category: '받침', type: 'ox',
+        question: '"그 친구는 며칠 동안이나 열심히 발표를 준비했다."에서 \'며칠\'은 맞춤법이 맞다.',
+        answer: 'O',
+        explanation: '"몇 일"은 틀린 말이고, 언제나 "며칠"이라고 적어야 해! 어른들도 자주 헷갈리니까 꼭 기억해 둬!'
+      },
+
+      // [띄어쓰기]
+      {
+        id: 45, level: 3, category: '띄어쓰기', type: 'choice',
+        question: '다음 중 띄어쓰기가 바른 것은 무엇일까?',
+        options: ['책을 읽는 동안', '책을 읽는동안', '책을읽는 동안'],
+        answer: '책을 읽는 동안',
+        explanation: '시간을 나타내는 "동안"은 앞말과 띄어서 "책을 읽는 동안"이라고 써야 해!'
+      },
+      {
+        id: 46, level: 3, category: '띄어쓰기', type: 'ox',
+        question: '"그 친구는 나보다 키가 더 크다."는 띄어쓰기가 바르다.',
+        answer: 'O',
+        explanation: '비교할 때 쓰는 "보다"는 앞말에 붙여 "나보다"로 쓰는 게 맞아!'
+      },
+      {
+        id: 47, level: 3, category: '띄어쓰기', type: 'choice',
+        question: '다음 중 띄어쓰기가 바르게 된 것은?',
+        options: ['연필 다섯 자루', '연필 다섯자루', '연필다섯 자루'],
+        answer: '연필 다섯 자루',
+        explanation: '연필을 세는 말인 "자루"는 숫자 "다섯"과 띄어서 "연필 다섯 자루"라고 써!'
+      },
+      {
+        id: 48, level: 3, category: '띄어쓰기', type: 'ox',
+        question: '"엄마가 오실때까지 집에서 기다렸어."는 띄어쓰기가 맞다.',
+        answer: 'X',
+        explanation: '"오실 때까지"처럼 "때" 앞을 띄어 써야 해! 시간을 뜻하는 따로 떨어진 낱말이거든.'
+      },
+
+      // [비슷한 발음]
+      {
+        id: 49, level: 3, category: '비슷한 발음', type: 'choice',
+        question: '감기가 다 (      ) 이제 씩씩하게 학교에 갈 수 있어!',
+        options: ['나아서', '낳아서', '났아서'],
+        answer: '나아서',
+        explanation: '병이 좋아질 때는 "낫다"를 써서 "나아서"라고 해! "낳다"는 아기나 알을 낳을 때 쓰는 말이야.'
+      },
+      {
+        id: 50, level: 3, category: '비슷한 발음', type: 'choice',
+        question: '내 단짝 친구는 그림을 (      ) 이렇게 잘 그릴까?',
+        options: ['어떻게', '어떡해', '어떻해'],
+        answer: '어떻게',
+        explanation: '뒤에 "잘 그릴까" 같은 말이 이어지면 "어떻게"를 써! "어떡해"는 "어떻게 해!"가 줄어든 말이야.'
+      },
+      {
+        id: 51, level: 3, category: '비슷한 발음', type: 'choice',
+        question: '이번 주말에는 꼭 내 방을 (      ) 청소해야겠어.',
+        options: ['깨끗이', '깨끗히', '깨끄시'],
+        answer: '깨끗이',
+        explanation: '"ㅅ" 받침 뒤에는 항상 "-이"를 붙여서 "깨끗이"라고 써!'
+      },
+      {
+        id: 52, level: 3, category: '비슷한 발음', type: 'ox',
+        question: '"오늘은 왠지 좋은 일이 생길 것 같아!"에서 \'왠지\'는 맞춤법이 맞다.',
+        answer: 'O',
+        explanation: '"왜인지"가 줄어든 말이라서 "왠지"라고 써! 아주 잘 기억해 뒀구나!'
+      },
+
+      // [헷갈리는 어휘]
+      {
+        id: 53, level: 3, category: '헷갈리는 어휘', type: 'choice',
+        question: '이 수학 문제는 생각보다 쉬워서 (      ) 풀 수 있어.',
+        options: ['금세', '금새', '긍세'],
+        answer: '금세',
+        explanation: '"금시에"가 줄어든 말이라서 "금세"("ㅔ")라고 써야 해!'
+      },
+      {
+        id: 54, level: 3, category: '헷갈리는 어휘', type: 'choice',
+        question: '시험 문제를 끝까지 (      ) 읽어야 실수하지 않아.',
+        options: ['꼼꼼히', '꼼꼼이', '곰곰히'],
+        answer: '꼼꼼히',
+        explanation: '"꼼꼼하다"처럼 "~하다"가 붙을 수 있는 말은 보통 "-히"를 붙여서 "꼼꼼히"라고 써!'
+      },
+      {
+        id: 55, level: 3, category: '헷갈리는 어휘', type: 'choice',
+        question: '중요한 준비물을 깜빡하고 학교에 (      ) 왔어요.',
+        options: ['안 가져', '않 가져', '안가져'],
+        answer: '안 가져',
+        explanation: '"아니"의 줄임말인 "안"을 쓰고, 뒤의 "가져"와 띄어 써서 "안 가져"라고 해야 해!'
+      },
+      {
+        id: 56, level: 3, category: '헷갈리는 어휘', type: 'ox',
+        question: '"선생님께서 내 공책을 정성껏 채점해 주셨어."에서 \'채점\'은 맞춤법이 맞다.',
+        answer: 'O',
+        explanation: '맞고 틀린 것을 가려 점수를 매기는 것을 "채점"이라고 해!'
+      },
+
+      // [속담·관용구]
+      {
+        id: 57, level: 3, category: '속담·관용구', type: 'choice',
+        question: '한 가지 일로 두 가지 좋은 일을 한꺼번에 얻는다는 뜻의 속담은?',
+        options: ['꿩 먹고 알 먹고', '그림의 떡', '누워서 떡 먹기'],
+        answer: '꿩 먹고 알 먹고',
+        explanation: '꿩도 잡고 꿩이 낳은 알도 얻는다는 뜻으로, 한 가지 일로 두 가지 이익을 볼 때 "꿩 먹고 알 먹고"라고 해!'
+      },
+      {
+        id: 58, level: 3, category: '속담·관용구', type: 'ox',
+        question: '"손이 크다"는 말은 음식을 아주 넉넉하고 푸짐하게 준비한다는 뜻이다.',
+        answer: 'O',
+        explanation: '맞아! 손바닥 크기가 아니라, 인심이 후하고 넉넉할 때 "손이 크다"고 표현해.'
+      },
+      {
+        id: 59, level: 3, category: '속담·관용구', type: 'choice',
+        question: '보기는 아주 좋지만 실제로 가질 수 없는 것을 뜻하는 속담은?',
+        options: ['그림의 떡', '식은 죽 먹기', '티끌 모아 태산'],
+        answer: '그림의 떡',
+        explanation: '종이에 그려진 떡은 아무리 맛있어 보여도 먹을 수 없지? 갖고 싶지만 가질 수 없을 때 "그림의 떡"이라고 해!'
+      },
+      {
+        id: 60, level: 3, category: '속담·관용구', type: 'ox',
+        question: '"귀가 얇다"는 말은 남의 말을 쉽게 믿고 잘 따라 한다는 뜻이다.',
+        answer: 'O',
+        explanation: '맞아! 자기 생각을 지키지 못하고 남의 말에 쉽게 흔들릴 때 "귀가 얇다"고 해.'
+      }
+    ];
+
+    /**
+     * =========================================================================
+     * 2. 게임 상태 관리 및 상수 정의
+     * =========================================================================
+     */
+    const TOTAL_QUESTIONS = 10;
+
+    const LEVEL_INFO = {
+      1: { name: '쉬움 (1학년 기초)', emoji: '🐣', badgeClass: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
+      2: { name: '보통 (1~2학년)', emoji: '🧭', badgeClass: 'bg-sky-100 text-sky-700 border-sky-200' },
+      3: { name: '어려움 (2학년 도전!)', emoji: '👑', badgeClass: 'bg-amber-100 text-amber-800 border-amber-300' }
+    };
+
+    const CATEGORY_STYLES = {
+      '받침': { emoji: '🔤', bg: 'bg-pink-100 text-pink-700' },
+      '띄어쓰기': { emoji: '📏', bg: 'bg-sky-100 text-sky-700' },
+      '비슷한 발음': { emoji: '👂', bg: 'bg-amber-100 text-amber-700' },
+      '헷갈리는 어휘': { emoji: '📚', bg: 'bg-emerald-100 text-emerald-700' },
+      '속담·관용구': { emoji: '💬', bg: 'bg-purple-100 text-purple-700' }
+    };
+
+    const PRAISE_MESSAGES = [
+      '우와, 정답이야! 정말 똑똑한걸? 👏',
+      '딩동댕! 완벽하게 맞혔어! 🌟',
+      '대단해! 맞춤법 실력이 쑥쑥 자라고 있어! 🎉',
+      '짝짝짝! 선생님도 깜짝 놀랐어! 😊',
+      '최고야! 정확하게 알고 있구나! 💡'
+    ];
+
+    const ENCOURAGE_MESSAGES = [
+      '아쉬워! 괜찮아, 이번 기회에 배우면 돼! 😊',
+      '조금 헷갈렸지? 설명을 보면 금방 이해될 거야! 💡',
+      '아깝다! 다음 문제는 꼭 맞힐 수 있을 거야! 💪',
+      '실수는 배움의 시작이야! 같이 확인해 볼까? 🌈'
+    ];
+
+    const HOST_PROMPTS = [
+      '자, 돋보기를 들고 문제를 잘 읽어 보자! 할 수 있어! 🔎',
+      '이번 보물 퀴즈는 어떤 유형일까? 천천히 생각해 봐! 😊',
+      '눈을 크게 뜨고 정답을 찾아보자! 👀✨',
+      '맞춤법 탐험대 출동! 나침반을 따라 멋지게 풀어 봐! 🧭'
+    ];
+
+    // 현재 게임 세션 상태
+    let gameState = {
+      initialLevel: 1,
+      currentLevel: 1,
+      questionIndex: 0,      // 0 ~ 9
+      score: 0,
+      correctCount: 0,
+      streak: 0,             // 현재 연속 정답 수
+      maxStreak: 0,          // 최고 연속 정답 수
+      usedIds: new Set(),    // 이미 출제된 문제 ID
+      lastCategory: null,    // 직전 문제 유형 (연속 편중 방지)
+      currentQuestion: null,
+      wrongLog: [],          // 오답 노트 기록
+      isAnswered: false,
+      soundEnabled: true
+    };
+
+    /**
+     * =========================================================================
+     * 3. 효과음 엔진 (Tone.js)
+     * =========================================================================
+     */
+    let synth = null;
+
+    function initAudio() {
+      try {
+        if (!window.Tone) return false;
+        if (Tone.context.state !== 'running') {
+          Tone.start();
+        }
+        if (!synth) {
+          synth = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: 'triangle' },
+            envelope: { attack: 0.02, decay: 0.1, sustain: 0.2, release: 0.4 }
+          }).toDestination();
+        }
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function playSound(type) {
+      if (!gameState.soundEnabled) return;
+      if (!initAudio() || !synth) return;
+
+      try {
+        const now = Tone.now();
+        if (type === 'correct') {
+          // 경쾌한 딩동댕
+          synth.triggerAttackRelease('C5', '16n', now);
+          synth.triggerAttackRelease('E5', '16n', now + 0.09);
+          synth.triggerAttackRelease('G5', '8n', now + 0.18);
+        } else if (type === 'wrong') {
+          // 부드러운 오답음
+          synth.triggerAttackRelease('E4', '16n', now);
+          synth.triggerAttackRelease('C4', '8n', now + 0.12);
+        } else if (type === 'fanfare') {
+          // 10문제 완료 축하 팡파레
+          synth.triggerAttackRelease(['C5', 'E5', 'G5'], '8n', now);
+          synth.triggerAttackRelease(['D5', 'F#5', 'A5'], '8n', now + 0.18);
+          synth.triggerAttackRelease(['C5', 'E5', 'G5', 'C6'], '2n', now + 0.36);
+        } else if (type === 'click') {
+          // 가벼운 버튼 클릭음
+          synth.triggerAttackRelease('A5', '32n', now);
+        }
+      } catch (e) {
+        // 오디오 재생 오류 무시
+      }
+    }
+
+    // 소리 토글 버튼 이벤트
+    document.getElementById('sound-toggle-btn').addEventListener('click', () => {
+      gameState.soundEnabled = !gameState.soundEnabled;
+      document.getElementById('sound-icon').textContent = gameState.soundEnabled ? '🔊' : '🔇';
+      document.getElementById('sound-label').textContent = gameState.soundEnabled ? '소리 켜짐' : '소리 꺼짐';
+      if (gameState.soundEnabled) playSound('click');
+    });
+
+    document.getElementById('home-btn').addEventListener('click', () => {
+      playSound('click');
+      goHome();
+    });
+
+    /**
+     * =========================================================================
+     * 4. 게임 흐름 제어 함수
+     * =========================================================================
+     */
+
+    // 배열 셔플 유틸리티 (Fisher-Yates)
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // 게임 시작
+    function startGame(level) {
+      playSound('click');
+      gameState = {
+        ...gameState,
+        initialLevel: level,
+        currentLevel: level,
+        questionIndex: 0,
+        score: 0,
+        correctCount: 0,
+        streak: 0,
+        maxStreak: 0,
+        usedIds: new Set(),
+        lastCategory: null,
+        currentQuestion: null,
+        wrongLog: [],
+        isAnswered: false
+      };
+
+      // 화면 전환
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('result-screen').classList.add('hidden');
+      document.getElementById('quiz-screen').classList.remove('hidden');
+      document.getElementById('hud-bar').classList.remove('hidden');
+      document.getElementById('home-btn').classList.remove('hidden');
+
+      loadQuestion();
+    }
+
+    // 현재 난이도와 직전 유형을 고려하여 다음 문제 선택
+    function pickNextQuestion() {
+      // 1순위: 현재 난이도 + 미출제 + 직전과 다른 유형
+      let candidates = QUESTION_BANK.filter(q =>
+        q.level === gameState.currentLevel &&
+        !gameState.usedIds.has(q.id) &&
+        q.category !== gameState.lastCategory
+      );
+
+      // 2순위: 현재 난이도 + 미출제 (유형 무관)
+      if (candidates.length === 0) {
+        candidates = QUESTION_BANK.filter(q =>
+          q.level === gameState.currentLevel &&
+          !gameState.usedIds.has(q.id)
+        );
+      }
+
+      // 3순위: 전체 난이도 중 미출제 (안전장치)
+      if (candidates.length === 0) {
+        candidates = QUESTION_BANK.filter(q => !gameState.usedIds.has(q.id));
+      }
+
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+      gameState.usedIds.add(chosen.id);
+      gameState.lastCategory = chosen.category;
+      return chosen;
+    }
+
+    // 상단 상태바(HUD) 업데이트
+    function updateHUD() {
+      const qNum = gameState.questionIndex + 1;
+      document.getElementById('progress-text').textContent = `문제 ${qNum} / ${TOTAL_QUESTIONS}`;
+      document.getElementById('progress-fill').style.width = `${(qNum / TOTAL_QUESTIONS) * 100}%`;
+      document.getElementById('score-badge').textContent = `⭐ ${gameState.score}점`;
+
+      const lvl = LEVEL_INFO[gameState.currentLevel];
+      const levelBadge = document.getElementById('level-badge');
+      levelBadge.textContent = `${lvl.emoji} ${lvl.name}`;
+      levelBadge.className = `text-xs sm:text-sm font-bold px-3 py-1 rounded-full border ${lvl.badgeClass}`;
+
+      const streakBadge = document.getElementById('streak-badge');
+      if (gameState.streak >= 2) {
+        streakBadge.textContent = `🔥 ${gameState.streak}연속 정답!`;
+        streakBadge.classList.remove('hidden');
+      } else {
+        streakBadge.classList.add('hidden');
+      }
+    }
+
+    // 문제 화면에 표시
+    function loadQuestion() {
+      gameState.isAnswered = false;
+      const q = pickNextQuestion();
+      gameState.currentQuestion = q;
+
+      updateHUD();
+
+      // 피드백 숨기기
+      document.getElementById('feedback-box').classList.add('hidden');
+
+      // 선생님 진행 멘트 랜덤 교체
+      document.getElementById('host-emoji').textContent = '🔎';
+      document.getElementById('host-message').textContent =
+        HOST_PROMPTS[Math.floor(Math.random() * HOST_PROMPTS.length)];
+
+      // 유형 & 퀴즈 형태 배지
+      const catStyle = CATEGORY_STYLES[q.category] || { emoji: '📌', bg: 'bg-slate-100 text-slate-700' };
+      const catBadge = document.getElementById('category-badge');
+      catBadge.textContent = `${catStyle.emoji} ${q.category}`;
+      catBadge.className = `text-xs sm:text-sm font-bold px-3 py-1 rounded-full ${catStyle.bg}`;
+
+      document.getElementById('type-badge').textContent =
+        q.type === 'ox' ? '⭕❌ O/X 퀴즈' : '🔢 3지선다 퀴즈';
+
+      // 문제 텍스트 및 등장 애니메이션
+      const card = document.getElementById('question-card');
+      card.classList.remove('animate-pop');
+      void card.offsetWidth; // 리플로우로 애니메이션 재시작
+      card.classList.add('animate-pop');
+      document.getElementById('question-text').textContent = q.question;
+
+      // 보기 버튼 생성
+      const optionsContainer = document.getElementById('options-container');
+      optionsContainer.innerHTML = '';
+
+      if (q.type === 'ox') {
+        optionsContainer.className = 'grid grid-cols-2 gap-3 sm:gap-4 mb-5';
+        const oxItems = [
+          { value: 'O', label: 'O', sub: '맞아요!', color: 'from-sky-400 to-blue-500 border-sky-300' },
+          { value: 'X', label: 'X', sub: '틀려요!', color: 'from-rose-400 to-pink-500 border-rose-300' }
+        ];
+
+        oxItems.forEach(item => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.value = item.value;
+          btn.className = `btn-bubble bg-gradient-to-b ${item.color} text-white rounded-3xl p-5 sm:p-6 border-2 flex flex-col items-center justify-center gap-1`;
+          btn.innerHTML = `
+            <span class="font-jua text-4xl sm:text-5xl leading-none">${item.label}</span>
+            <span class="text-sm sm:text-base font-bold opacity-95">${item.sub}</span>
+          `;
+          btn.addEventListener('click', () => handleAnswer(item.value, btn));
+          optionsContainer.appendChild(btn);
+        });
+      } else {
+        optionsContainer.className = 'grid grid-cols-1 gap-3 mb-5';
+        const shuffledOptions = shuffleArray(q.options);
+        const numberIcons = ['1', '2', '3'];
+
+        shuffledOptions.forEach((optText, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.value = optText;
+          btn.className = 'btn-bubble bg-white hover:bg-sky-50 text-slate-800 border-2 border-sky-200 rounded-2xl p-4 text-left flex items-center gap-3.5';
+          btn.innerHTML = `
+            <span class="shrink-0 w-9 h-9 rounded-full bg-sky-100 text-sky-700 font-jua text-xl flex items-center justify-center">
+              ${numberIcons[idx]}
+            </span>
+            <span class="font-jua text-lg sm:text-xl break-keep">${optText}</span>
+          `;
+          btn.addEventListener('click', () => handleAnswer(optText, btn));
+          optionsContainer.appendChild(btn);
+        });
+      }
+    }
+
+    // 정답 확인 및 난이도 자동 조절
+    function handleAnswer(selectedValue, clickedBtn) {
+      if (gameState.isAnswered) return;
+      gameState.isAnswered = true;
+
+      const q = gameState.currentQuestion;
+      const isCorrect = selectedValue === q.answer;
+      const allButtons = document.querySelectorAll('#options-container button');
+
+      // 모든 보기 버튼 비활성화 및 정/오답 하이라이트
+      allButtons.forEach(btn => {
+        btn.disabled = true;
+        const val = btn.dataset.value;
+
+        if (val === q.answer) {
+          btn.className = btn.className
+            .replace(/bg-white|hover:bg-sky-50|border-sky-200|from-sky-400|to-blue-500|from-rose-400|to-pink-500/g, '');
+          btn.classList.add('bg-emerald-500', 'text-white', 'border-emerald-600', 'ring-4', 'ring-emerald-200');
+          // 내부 번호 뱃지 색상 보정
+          const badge = btn.querySelector('span:first-child');
+          if (badge && q.type === 'choice') {
+            badge.className = 'shrink-0 w-9 h-9 rounded-full bg-white text-emerald-600 font-jua text-xl flex items-center justify-center';
+          }
+        } else if (btn === clickedBtn && !isCorrect) {
+          btn.classList.add('bg-rose-500', 'text-white', 'border-rose-600', 'animate-shake');
+          const badge = btn.querySelector('span:first-child');
+          if (badge && q.type === 'choice') {
+            badge.className = 'shrink-0 w-9 h-9 rounded-full bg-white text-rose-600 font-jua text-xl flex items-center justify-center';
+          }
+        } else {
+          btn.classList.add('opacity-50');
+        }
+      });
+
+      // 점수, 연속 정답, 난이도 조절 로직
+      let difficultyNoticeText = '';
+      let difficultyNoticeClass = '';
+
+      if (isCorrect) {
+        playSound('correct');
+        gameState.score += 10;
+        gameState.correctCount += 1;
+        gameState.streak += 1;
+        if (gameState.streak > gameState.maxStreak) {
+          gameState.maxStreak = gameState.streak;
+        }
+
+        // 2문제 연속 정답 시 난이도 한 단계 상승 (최대 3)
+        if (gameState.streak > 0 && gameState.streak % 2 === 0 && gameState.currentLevel < 3) {
+          gameState.currentLevel += 1;
+          const nextLvl = LEVEL_INFO[gameState.currentLevel];
+          difficultyNoticeText = `🚀 연속 정답 대단해! 다음 문제는 [${nextLvl.emoji} ${nextLvl.name}] 단계로 올라가 볼까?`;
+          difficultyNoticeClass = 'bg-indigo-100 text-indigo-700';
+        }
+      } else {
+        playSound('wrong');
+        gameState.streak = 0;
+        gameState.wrongLog.push({
+          question: q.question,
+          selected: selectedValue,
+          answer: q.answer,
+          explanation: q.explanation,
+          category: q.category
+        });
+
+        // 틀렸을 때 난이도가 1보다 높으면 한 단계 낮춰서 자신감 회복
+        if (gameState.currentLevel > 1) {
+          gameState.currentLevel -= 1;
+          const nextLvl = LEVEL_INFO[gameState.currentLevel];
+          difficultyNoticeText = `🌱 괜찮아! 다음 문제는 [${nextLvl.emoji} ${nextLvl.name}] 단계로 차근차근 풀어 보자!`;
+          difficultyNoticeClass = 'bg-amber-100 text-amber-800';
+        }
+      }
+
+      // HUD 즉시 갱신 (현재 점수 반영)
+      updateHUD();
+
+      // 피드백 박스 구성
+      const feedbackBox = document.getElementById('feedback-box');
+      const feedbackIcon = document.getElementById('feedback-icon');
+      const feedbackTitle = document.getElementById('feedback-title');
+      const feedbackCorrectAnswer = document.getElementById('feedback-correct-answer');
+      const feedbackExplanation = document.getElementById('feedback-explanation');
+      const difficultyNotice = document.getElementById('difficulty-notice');
+      const nextBtn = document.getElementById('next-btn');
+
+      if (isCorrect) {
+        feedbackBox.className = 'rounded-3xl p-5 border-2 mb-4 animate-pop bg-emerald-50 border-emerald-300';
+        feedbackIcon.textContent = '🎉';
+        feedbackTitle.className = 'font-jua text-xl sm:text-2xl mb-1 text-emerald-700';
+        feedbackTitle.textContent =
+          `${PRAISE_MESSAGES[Math.floor(Math.random() * PRAISE_MESSAGES.length)]} (+10점)`;
+        feedbackCorrectAnswer.classList.add('hidden');
+        document.getElementById('host-emoji').textContent = '🥳';
+        document.getElementById('host-message').textContent = `멋져! 지금까지 모은 점수는 ${gameState.score}점이야! ⭐`;
+      } else {
+        feedbackBox.className = 'rounded-3xl p-5 border-2 mb-4 animate-pop bg-rose-50 border-rose-200';
+        feedbackIcon.textContent = '💡';
+        feedbackTitle.className = 'font-jua text-xl sm:text-2xl mb-1 text-rose-600';
+        feedbackTitle.textContent = ENCOURAGE_MESSAGES[Math.floor(Math.random() * ENCOURAGE_MESSAGES.length)];
+        feedbackCorrectAnswer.textContent = `👉 정답은 '${q.answer}' 이야!`;
+        feedbackCorrectAnswer.className = 'text-sm sm:text-base font-bold text-rose-700 mb-2';
+        document.getElementById('host-emoji').textContent = '😊';
+        document.getElementById('host-message').textContent = `지금 점수는 ${gameState.score}점! 해설을 읽고 다음 문제에 도전하자!`;
+      }
+
+      feedbackExplanation.textContent = q.explanation;
+
+      // 마지막 문제가 아닐 때만 난이도 조절 예고 표시
+      if (difficultyNoticeText && gameState.questionIndex < TOTAL_QUESTIONS - 1) {
+        difficultyNotice.textContent = difficultyNoticeText;
+        difficultyNotice.className = `mt-2.5 text-xs sm:text-sm font-bold px-3 py-1.5 rounded-xl inline-block ${difficultyNoticeClass}`;
+      } else {
+        difficultyNotice.classList.add('hidden');
+      }
+
+      // 10번째 문제이면 버튼 문구를 결과 보기로 변경
+      if (gameState.questionIndex === TOTAL_QUESTIONS - 1) {
+        nextBtn.textContent = '결과 보러 가기! 🏆';
+      } else {
+        nextBtn.textContent = '다음 문제로! 👉';
+      }
+
+      feedbackBox.classList.remove('hidden');
+
+      // 모바일에서 피드백 박스가 잘 보이도록 부드럽게 스크롤
+      setTimeout(() => {
+        feedbackBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 100);
+    }
+
+    // 다음 문제로 이동 또는 결과 화면 표시
+    function nextQuestion() {
+      playSound('click');
+      gameState.questionIndex += 1;
+
+      if (gameState.questionIndex >= TOTAL_QUESTIONS) {
+        showResult();
+      } else {
+        loadQuestion();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    // 최종 결과 및 칭호 수여 화면
+    function showResult() {
+      playSound('fanfare');
+      document.getElementById('quiz-screen').classList.add('hidden');
+      document.getElementById('hud-bar').classList.add('hidden');
+      document.getElementById('result-screen').classList.remove('hidden');
+
+      // 점수대별 칭호 결정
+      let medal = '🌱';
+      let title = '무럭무럭 맞춤법 새싹';
+      let comment = '끝까지 포기하지 않고 10문제를 다 풀었어! 정말 멋져! 오늘 배운 내용을 기억하고 한 번 더 도전해 볼까? 😊';
+
+      if (gameState.score >= 90) {
+        medal = '👑';
+        title = '전설의 맞춤법 대박사';
+        comment = '우와! 정말 대단해! 맞춤법 실력이 반짝반짝 빛나는 진정한 대박사님이야! 👏✨';
+      } else if (gameState.score >= 70) {
+        medal = '🎓';
+        title = '척척박사 맞춤법 박사';
+        comment = '훌륭해! 어려운 문제도 척척 풀어내는 멋진 맞춤법 박사가 되었구나! 🎉';
+      } else if (gameState.score >= 50) {
+        medal = '🧭';
+        title = '씩씩한 맞춤법 탐험가';
+        comment = '잘했어! 씩씩하게 모험을 마친 맞춤법 탐험가야! 조금만 더 연습하면 금방 박사가 될 거야! 💪';
+      }
+
+      document.getElementById('result-medal').textContent = medal;
+      document.getElementById('result-title').textContent = title;
+      document.getElementById('result-comment').textContent = comment;
+      document.getElementById('final-score').textContent = `${gameState.score}점`;
+      document.getElementById('final-correct').textContent = `${gameState.correctCount} / ${TOTAL_QUESTIONS}`;
+      document.getElementById('final-streak').textContent = `${gameState.maxStreak}연속`;
+
+      // 배움 노트(오답 노트) 렌더링
+      const reviewList = document.getElementById('review-list');
+      reviewList.innerHTML = '';
+
+      if (gameState.wrongLog.length === 0) {
+        reviewList.innerHTML = `
+          <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-center text-emerald-700 font-bold">
+            🌟 틀린 문제가 하나도 없어! 완벽한 100점 탐험이었어! 최고야! 🌟
+          </div>
+        `;
+      } else {
+        gameState.wrongLog.forEach((item, idx) => {
+          const el = document.createElement('div');
+          el.className = 'bg-white border border-slate-200 rounded-2xl p-4 shadow-sm';
+          el.innerHTML = `
+            <div class="flex items-center gap-2 mb-1.5">
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">${item.category}</span>
+              <span class="text-xs font-bold text-rose-500">내 답: ${item.selected}</span>
+              <span class="text-xs font-bold text-emerald-600">정답: ${item.answer}</span>
+            </div>
+            <p class="font-bold text-slate-800 text-sm sm:text-base mb-1">${idx + 1}. ${item.question}</p>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">💡 ${item.explanation}</p>
+          `;
+          reviewList.appendChild(el);
+        });
+      }
+
+      // 축하 색종이 발사!
+      launchConfetti();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // 축하 색종이 효과
+    function launchConfetti() {
+      const colors = ['#f43f5e', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899'];
+      for (let i = 0; i < 40; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = `${Math.random() * 100}vw`;
+        piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.animationDuration = `${2 + Math.random() * 2}s`;
+        piece.style.animationDelay = `${Math.random() * 0.6}s`;
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 4600);
+      }
+    }
+
+    // 같은 난이도로 바로 다시 시작
+    function restartSameLevel() {
+      startGame(gameState.initialLevel);
+    }
+
+    // 처음 화면으로 이동
+    function goHome() {
+      document.getElementById('quiz-screen').classList.add('hidden');
+      document.getElementById('result-screen').classList.add('hidden');
+      document.getElementById('hud-bar').classList.add('hidden');
+      document.getElementById('home-btn').classList.add('hidden');
+      document.getElementById('start-screen').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // 페이지 로드 시 전체 수록 문제 수 표시
+    window.onload = function () {
+      document.getElementById('total-bank-count').textContent = QUESTION_BANK.length;
+    };
+  </script>
+</body>
+</html>
