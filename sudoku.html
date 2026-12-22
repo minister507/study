@@ -13,8 +13,8 @@
 
   <!-- 홈 화면 앱 아이콘 및 파비콘 (스크립트에서 고해상도 스도쿠 아이콘 자동 생성) -->
   <!-- 참고: 직접 만든 icon.png 파일을 사용하려면 아래 href를 "icon.png"로 변경하고 하단 generateAppIcon() 호출을 주석 처리하세요. -->
-  <link id="apple-touch-icon" rel="apple-touch-icon" sizes="180x180" href="">
-  <link id="favicon" rel="icon" type="image/png" href="">
+  <link id="apple-touch-icon" rel="apple-touch-icon" sizes="180x180" href="sudoku.png">
+  <link id="favicon" rel="icon" type="image/png" href="sudoku.png">
 
   <title>온 가족 스도쿠</title>
   <style>
@@ -1063,7 +1063,7 @@
 
     // 페이지 로드 시 홈 화면 아이콘 생성 및 첫 게임 시작
     window.onload = function () {
-      generateAppIcon();
+      // generateAppIcon();
       startNewGame('easy4');
     };
   </script>
